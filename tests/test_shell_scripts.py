@@ -189,9 +189,19 @@ class CreateMarquezDbTest(ShellTestCase):
         self.assertFalse(self.stdin_file.exists())
 
 
+def bash_has(tool):
+    if not BASH:
+        return False
+    result = subprocess.run([BASH, "-c", f"command -v {tool}"], capture_output=True)
+    return result.returncode == 0
+
+
 class InstallHopTest(ShellTestCase):
     def setUp(self):
         super().setUp()
+        if not bash_has("unzip"):
+            # Git Bash on GitHub's Windows runners has no unzip.
+            self.skipTest("unzip is not available to bash")
         self.java("21.0.5")
         self.zip = self.tmp / "apache-hop-client-2.20.0.zip"
         with zipfile.ZipFile(self.zip, "w") as zf:

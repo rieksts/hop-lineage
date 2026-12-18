@@ -45,9 +45,11 @@ fi
 
 # In a single-quoted psql meta-command argument, '' is a quote and \\ a
 # backslash. printf is a shell builtin, so the value is not passed as an
-# argument to any program.
+# argument to any program. The quote is held in a variable because bash 3.2
+# (macOS) keeps the backslashes of \'\' in a replacement string.
+q="'"
 escaped="${MARQUEZ_DB_PASSWORD//\\/\\\\}"
-escaped="${escaped//\'/\'\'}"
+escaped="${escaped//$q/$q$q}"
 {
   printf "\\set marquez_password '%s'\n" "$escaped"
   cat "$sql_file"
