@@ -50,9 +50,12 @@ The Hop log must show `OpenLineage lineage sink initialized` and
 
 **UAT pipeline with datasets:** copy `samples/lineage` into the project folder
 (for example `$HOP_HOME/config/projects/samples/lineage`) and run
-`lineage/lineage-example.hpl` the same way. It reads a CSV, renames columns and
-writes a CSV; Marquez then shows the job with its input and output datasets
-(tested: 10 events, `failed=0`).
+`lineage/lineage-example.hpl` the same way. It reads
+`lineage/input/lineage-example.csv`, renames columns and writes
+`lineage/output/lineage-example-output.csv`; Marquez then shows the job with
+its input and output datasets (tested: 10 events, `failed=0`). Hop names a
+file dataset by its file name only, without the folder, so give input and
+output files different names or Marquez shows them as one dataset.
 
 ## Quick start (Debian, Raspberry Pi OS, macOS)
 
@@ -89,9 +92,9 @@ the original file as `hop-config.json.bak`.
 | Apache Hop | 2.20.0 | **Verified** on Windows: install, plugin, configure, both pipelines (with the scripts before the 1.0.0 hardening; re-run pending) |
 | Apache Hop | next (development manual) | Not tested; see [the guide](docs/lineage-uat-guide.md#next-hop-version-development-manual-untested) |
 | Marquez (Docker) | 0.51.1 with PostgreSQL 14 | **Verified** on Windows (Docker Desktop) |
-| Marquez (Docker) | 0.51.1 with PostgreSQL 16 | Not yet run; the manual CI integration job covers it |
+| Marquez (Docker) | 0.51.1 with PostgreSQL 16 | **Verified** on Ubuntu by the integration workflow (both pipelines, datasets checked) |
 | Marquez (no Docker) | 0.51.1 | Not verified |
-| Bash scripts | Debian, Raspberry Pi OS, macOS | Unit-tested with stubs on Linux and macOS (CI); not yet run against a real Hop download |
+| Bash scripts | Debian, Raspberry Pi OS, macOS | **Verified** against a real Hop 2.20.0 download on Ubuntu (integration workflow); unit-tested with stubs on Linux, macOS and Windows (CI); not yet run on a Raspberry Pi or a Mac with real Hop |
 | PowerShell scripts | Windows PowerShell 5.1, PowerShell 7 | Pester-tested with stubs (5.1 locally, 5.1 and 7 in CI); end-to-end run as for Hop above |
 | Minimal receiver | Python 3.12+ | Unit-tested on Linux, macOS, Windows (CI) |
 | Java | 21+ for Hop, 17 for Marquez without Docker | |

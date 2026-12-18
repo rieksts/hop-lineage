@@ -76,10 +76,15 @@ jobs:
           jobs = json.load(open(sys.argv[1]))["jobs"]
           names = [j["name"] for j in jobs]
           print("jobs:", names)
-          job = next(j for j in jobs if j["name"].endswith("lineage-example"))
+          job = next(j for j in jobs if j["name"] == "lineage-example")
           print("inputs:", job["inputs"], "outputs:", job["outputs"])
-          assert job["inputs"], "no input dataset"
-          assert job["outputs"], "no output dataset"
+          inputs = {(d["namespace"], d["name"]) for d in job["inputs"]}
+          outputs = {(d["namespace"], d["name"]) for d in job["outputs"]}
+          assert inputs, "no input dataset"
+          assert outputs, "no output dataset"
+          # Hop names file datasets by file name only, so input and output
+          # must have different file names to show as separate datasets.
+          assert not inputs & outputs, f"input and output are the same dataset: {inputs & outputs}"
           PY
 
       - name: Logs on failure

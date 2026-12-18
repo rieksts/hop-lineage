@@ -7,6 +7,17 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- The sample pipeline writes `lineage/output/lineage-example-output.csv`.
+  Hop names file datasets by file name only, so the old output name
+  (`lineage-example.csv`, like the input) made Marquez show input and output
+  as one dataset. The integration workflow now checks they differ.
+
+### Verified
+- Integration workflow on Ubuntu: Hop 2.20.0 installed by `install_hop.sh`,
+  Marquez 0.51.1 on PostgreSQL 16, both sample pipelines (`sent=4` and
+  `sent=10`, `failed=0`).
+
 ## [1.0.0] - 2026-12-19
 
 Scripts and guide for Hop 2.20.0 with Marquez 0.51.1. The repository was

@@ -152,7 +152,8 @@ docker compose -f src/docker/compose.yaml exec -T db pg_restore -U marquez -d ma
 docker compose -f src/docker/compose.yaml up -d
 ```
 
-Marquez 0.51.1 on PostgreSQL 16 has not been run yet. [verify]
+Marquez 0.51.1 on a fresh PostgreSQL 16 volume is verified by the
+integration workflow; the dump and restore itself has not been run. [verify]
 
 ## Troubleshooting
 
@@ -174,11 +175,11 @@ scripts.
 
 ## Still to verify
 
-Hop GUI with lineage settings in `hop-config.json`; Marquez 0.51.1 on
-PostgreSQL 16; Marquez under emulation on Apple Silicon; Marquez without
-Docker (search disabled, heap size); the Bash install and plugin scripts on
-real Linux and macOS with a real Hop download (the CI integration job covers
-Linux once it has run).
+Hop GUI with lineage settings in `hop-config.json`; the PostgreSQL 14 to 16
+dump and restore; Marquez under emulation on Apple Silicon; Marquez without
+Docker (search disabled, heap size); the Bash scripts with a real Hop
+download on a Raspberry Pi and on macOS (Ubuntu is covered by the
+integration workflow).
 
 ## Sources
 

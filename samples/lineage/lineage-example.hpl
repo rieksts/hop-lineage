@@ -172,7 +172,7 @@
     <fileNameInField>N</fileNameInField>
     <ignore_fields>N</ignore_fields>
     <file>
-      <name>${PROJECT_HOME}/lineage/output/lineage-example</name>
+      <name>${PROJECT_HOME}/lineage/output/lineage-example-output</name>
       <do_not_open_new_file_init>N</do_not_open_new_file_init>
       <extension>csv</extension>
       <append>N</append>
