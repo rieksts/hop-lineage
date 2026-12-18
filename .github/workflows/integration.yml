@@ -1,0 +1,89 @@
+# Started by hand (Actions tab, "Run workflow"): downloads Hop, so it is slow
+# and depends on the Apache mirrors. It installs Hop with install_hop.sh,
+# starts Marquez with the Compose file, runs both sample pipelines through
+# the Bash scripts and checks that Marquez has the job with its datasets.
+name: Integration (Hop + Marquez)
+
+on:
+  workflow_dispatch:
+    inputs:
+      hop_version:
+        description: Hop version to install
+        default: "2.20.0"
+
+permissions:
+  contents: read
+
+jobs:
+  hop-marquez:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      HOP_VERSION: ${{ inputs.hop_version }}
+      NAMESPACE: hop-ci
+      MARQUEZ: http://localhost:5000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Start Marquez (PostgreSQL 16)
+        run: |
+          docker compose -f src/docker/compose.yaml up -d
+          for i in $(seq 1 60); do
+            if curl -fs "$MARQUEZ/api/v1/namespaces" > /dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "Marquez did not start" >&2
+          exit 1
+
+      - name: Install Hop and the OpenLineage plugin
+        run: |
+          bash src/sh/install_hop.sh "$RUNNER_TEMP"
+          echo "HOP_HOME=$RUNNER_TEMP/hop" >> "$GITHUB_ENV"
+
+      - name: Configure lineage
+        run: |
+          if [ ! -f "$HOP_HOME/config/hop-config.json" ]; then
+            echo "The Hop $HOP_VERSION zip has no config/hop-config.json" >&2
+            exit 1
+          fi
+          bash src/sh/configure_lineage.sh "$MARQUEZ/api/v1/lineage" "$NAMESPACE"
+
+      - name: Run the smoke-test pipeline
+        run: |
+          bash src/sh/hop_run_pipeline.sh \
+            "$HOP_HOME/config/projects/samples/transforms/generate-rows.hpl" 2>&1 | tee smoke.log
+          grep -q "OpenLineage lineage sink initialized" smoke.log
+          grep -Eq "failed=0" smoke.log
+
+      - name: Run the UAT pipeline with datasets
+        run: |
+          cp -r samples/lineage "$HOP_HOME/config/projects/samples/"
+          # Relative path: also checks that hop_run_pipeline.sh resolves it.
+          cd "$HOP_HOME/config/projects/samples"
+          bash "$GITHUB_WORKSPACE/src/sh/hop_run_pipeline.sh" lineage/lineage-example.hpl 2>&1 |
+            tee "$GITHUB_WORKSPACE/uat.log"
+          grep -Eq "failed=0" "$GITHUB_WORKSPACE/uat.log"
+
+      - name: Check Marquez has the job and its datasets
+        run: |
+          curl -fs "$MARQUEZ/api/v1/namespaces/$NAMESPACE/jobs" > jobs.json
+          python3 -I - jobs.json <<'PY'
+          import json, sys
+          jobs = json.load(open(sys.argv[1]))["jobs"]
+          names = [j["name"] for j in jobs]
+          print("jobs:", names)
+          job = next(j for j in jobs if j["name"].endswith("lineage-example"))
+          print("inputs:", job["inputs"], "outputs:", job["outputs"])
+          assert job["inputs"], "no input dataset"
+          assert job["outputs"], "no output dataset"
+          PY
+
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose -f src/docker/compose.yaml ps
+          docker compose -f src/docker/compose.yaml logs --tail 200

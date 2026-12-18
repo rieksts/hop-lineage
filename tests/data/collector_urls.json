@@ -1,0 +1,21 @@
+{
+  "_comment": "Collector URL rule shared by configure_lineage.sh and configure_lineage.ps1; both test suites read this file.",
+  "valid": [
+    "http://localhost:5000/api/v1/lineage",
+    "https://marquez.example:443/api/v1/lineage",
+    "http://192.168.1.50:5000/api/v1/lineage",
+    "http://[::1]:5000/api/v1/lineage",
+    "http://pi/api/v1/lineage"
+  ],
+  "invalid": [
+    "http:///api/v1/lineage",
+    "http://a/b/c/api/v1/lineage",
+    "http://host:5000/api/v1/lineage/",
+    "http://host:5000/api/v1/lineagex",
+    "ftp://host:5000/api/v1/lineage",
+    "HTTP://host:5000/api/v1/lineage",
+    "http://ho st:5000/api/v1/lineage",
+    "host:5000/api/v1/lineage",
+    ""
+  ]
+}

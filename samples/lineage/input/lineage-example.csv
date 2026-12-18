@@ -1,0 +1,4 @@
+customer_id,customer_name,order_total
+1001,Acme Corporation,125.50
+1002,Northwind Traders,89.25
+1003,Contoso,240.00

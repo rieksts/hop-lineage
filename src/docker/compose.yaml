@@ -1,0 +1,74 @@
+# Marquez 0.51.1 for a LAN-only lineage UAT.
+# Hosts: Windows (Docker Desktop or Docker Engine in WSL2), Debian x86-64
+# (Docker Engine), macOS (Docker Desktop). Based on Marquez's upstream
+# docker-compose.yml and docker-compose.web.yml; not an official Marquez file.
+# Marquez images are linux/amd64 only: they run natively on x86-64 and under
+# emulation on Apple Silicon. Not for a Raspberry Pi.
+#
+#   docker compose -f src/docker/compose.yaml up -d
+#
+# Host ports can be changed without editing this file, e.g. on macOS, where
+# AirPlay Receiver uses port 5000:
+#   API_PORT=9000 docker compose -f src/docker/compose.yaml up -d
+#
+# The API and web UI have no authentication, so they are published on
+# 127.0.0.1 only. When Hop runs on another machine, publish them on the LAN:
+#   LINEAGE_BIND_HOST=0.0.0.0 docker compose -f src/docker/compose.yaml up -d
+# (or the address of one interface). On Linux, Docker-published ports bypass
+# ufw: keep this on a trusted network.
+#
+# PostgreSQL 16. A volume created with the earlier postgres:14 image will not
+# start under 16: dump and restore it as described in the guide, or erase it
+# with "down -v".
+name: marquez
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      # Marquez's bundled config (marquez.dev.yml) uses database, user and
+      # password "marquez"; changing them needs a custom Marquez config file.
+      # Port 5432 is not published, so the DB is reachable only inside this
+      # Compose network.
+      POSTGRES_DB: marquez
+      POSTGRES_USER: marquez
+      POSTGRES_PASSWORD: marquez
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marquez -d marquez"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  api:
+    image: marquezproject/marquez:0.51.1
+    restart: unless-stopped
+    environment:
+      MARQUEZ_PORT: "5000"
+      MARQUEZ_ADMIN_PORT: "5001"
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      SEARCH_ENABLED: "false"
+    ports:
+      - "${LINEAGE_BIND_HOST:-127.0.0.1}:${API_PORT:-5000}:5000"   # OpenLineage/API: Hop must reach this
+      - "127.0.0.1:${ADMIN_PORT:-5001}:5001"   # admin/health: this host only
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: marquezproject/marquez-web:0.51.1
+    restart: unless-stopped
+    environment:
+      MARQUEZ_HOST: api
+      MARQUEZ_PORT: "5000"
+      WEB_PORT: "3000"
+      REACT_APP_ADVANCED_SEARCH: "false"
+    ports:
+      - "${LINEAGE_BIND_HOST:-127.0.0.1}:${WEB_PORT:-3000}:3000"   # web UI
+    depends_on:
+      - api
+
+volumes:
+  db-data:

@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /src/docker
+    schedule:
+      interval: monthly
+    ignore:
+      # A new PostgreSQL major version cannot open the existing volume; it
+      # needs the dump and restore in the guide, so it is upgraded by hand.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
