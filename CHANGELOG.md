@@ -7,6 +7,8 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-19
+
 ### Changed
 - The sample pipeline writes `lineage/output/lineage-example-output.csv`.
   Hop names file datasets by file name only, so the old output name
@@ -68,5 +70,6 @@ after a review.
   and Dependabot for Actions and Docker images.
 - CONTRIBUTING, SECURITY, issue and pull request templates.
 
-[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/rieksts/hop-lineage/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/rieksts/hop-lineage/releases/tag/v1.0.0
