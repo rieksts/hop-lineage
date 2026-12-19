@@ -7,6 +7,17 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-19
+
+Documentation only; the scripts are the same as in 1.0.2.
+
+### Changed
+- The README compatibility table states what has been verified against real
+  components as of 1.0.2 (integration workflow, PostgreSQL 16 CI job, Python
+  version check) and names what is still unverified.
+- The 1.0.0 and 1.0.1 releases and tags were removed from GitHub; their
+  changelog entries stay as history without links.
+
 ## [1.0.2] - 2026-12-19
 
 ### Security
@@ -98,5 +109,6 @@ after a review.
   and Dependabot for Actions and Docker images.
 - CONTRIBUTING, SECURITY, issue and pull request templates.
 
-[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/rieksts/hop-lineage/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/rieksts/hop-lineage/releases/tag/v1.0.2
