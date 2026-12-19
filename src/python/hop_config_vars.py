@@ -10,7 +10,8 @@ Existing variables are updated in place (their descriptions are kept); missing
 ones are appended. The first run keeps the original file as
 <hop-config.json>.bak; later runs leave that backup alone. The new file is
 written to a temporary file and then moved into place, so an interrupted run
-cannot leave a half-written hop-config.json.
+cannot leave a half-written hop-config.json. Run as root (for example with
+sudo), it gives both files the original file's owner and group.
 """
 
 import json
@@ -67,6 +68,17 @@ def load_config(path):
     return config
 
 
+def copy_owner(source_stat, target):
+    """Give target the owner and group in source_stat when running as root.
+
+    A file created by root belongs to root; without this, "sudo
+    configure_lineage.sh" would leave hop-config.json owned by root. Only
+    root may chown, and Windows has no POSIX owners, so otherwise do nothing.
+    """
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        os.chown(target, source_stat.st_uid, source_stat.st_gid)
+
+
 def write_atomically(path, text):
     """Write text next to path, then replace path in one step."""
     folder = os.path.dirname(os.path.abspath(path))
@@ -77,6 +89,7 @@ def write_atomically(path, text):
             f.flush()
             os.fsync(f.fileno())
         shutil.copymode(path, tmp)
+        copy_owner(os.stat(path), tmp)
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -92,6 +105,7 @@ def update_file(path, pairs):
     backup = path + ".bak"
     if not os.path.exists(backup):
         shutil.copy2(path, backup)
+        copy_owner(os.stat(path), backup)
     write_atomically(path, json.dumps(config, indent=2, ensure_ascii=False) + "\n")
 
 

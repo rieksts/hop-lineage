@@ -109,6 +109,35 @@ class HopConfigVarsTest(unittest.TestCase):
             self.assertEqual(hop_config_vars.main([self.path, "A=B"]), 1)
         self.assertIn("is not valid JSON", err.getvalue())
 
+    def run_as(self, euid):
+        """Run main() with os.geteuid() returning euid; return chown calls."""
+        # create=True: Windows has neither function.
+        with mock.patch.object(hop_config_vars.os, "geteuid", create=True, return_value=euid), \
+                mock.patch.object(hop_config_vars.os, "chown", create=True) as chown:
+            self.assertEqual(hop_config_vars.main([self.path, "A=B"]), 0)
+        return chown.call_args_list
+
+    def test_root_keeps_owner_of_config_and_new_backup(self):
+        st = os.stat(self.path)
+        calls = self.run_as(0)
+        self.assertEqual(len(calls), 2)
+        targets = [pathlib.Path(c.args[0]) for c in calls]
+        self.assertEqual(targets[0], pathlib.Path(self.path + ".bak"))
+        # The second chown is on the temp file that then replaces the config.
+        self.assertEqual(targets[1].parent, pathlib.Path(self.path).parent)
+        self.assertTrue(targets[1].name.startswith(".hop-config-"))
+        for c in calls:
+            self.assertEqual(c.args[1:], (st.st_uid, st.st_gid))
+
+    def test_root_does_not_chown_an_existing_backup(self):
+        self.run_as(1000)  # first run creates the backup
+        calls = self.run_as(0)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(pathlib.Path(calls[0].args[0]).name.startswith(".hop-config-"))
+
+    def test_non_root_does_not_chown(self):
+        self.assertEqual(self.run_as(1000), [])
+
     def test_usage_message(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
