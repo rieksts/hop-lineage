@@ -35,7 +35,7 @@ All notable changes are listed here. The format follows
 - The guide shows how to get Python 3.12 on Debian 12 / Raspberry Pi OS
   Bookworm with uv.
 
-## [1.0.1] - 2026-12-19
+## 1.0.1 - 2026-12-19 (release and tag removed)
 
 ### Changed
 - The sample pipeline writes `lineage/output/lineage-example-output.csv`.
@@ -48,7 +48,7 @@ All notable changes are listed here. The format follows
   Marquez 0.51.1 on PostgreSQL 16, both sample pipelines (`sent=4` and
   `sent=10`, `failed=0`).
 
-## [1.0.0] - 2026-12-19
+## 1.0.0 - 2026-12-19 (release and tag removed)
 
 Scripts and guide for Hop 2.20.0 with Marquez 0.51.1. The repository was
 recreated as `hop-lineage`; the lists below compare this release with the
@@ -99,6 +99,4 @@ after a review.
 - CONTRIBUTING, SECURITY, issue and pull request templates.
 
 [Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.2...HEAD
-[1.0.2]: https://github.com/rieksts/hop-lineage/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/rieksts/hop-lineage/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/rieksts/hop-lineage/releases/tag/v1.0.0
+[1.0.2]: https://github.com/rieksts/hop-lineage/releases/tag/v1.0.2
