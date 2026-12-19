@@ -17,6 +17,7 @@ import json
 import os
 import pathlib
 import re
+import socket
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -25,6 +26,10 @@ MAX_BODY_BYTES = 1024 * 1024  # a Hop event is a few KiB
 SOCKET_TIMEOUT_SECONDS = 10
 MAX_LINE_BYTES = 1024  # chunk-size and trailer lines
 DEFAULT_HOST = "127.0.0.1"
+# After an error reply with an unread body: how much more to read and drop,
+# and for how long, before closing (see LineageHandler._drain).
+DRAIN_MAX_BYTES = 16 * 1024 * 1024
+DRAIN_TIMEOUT_SECONDS = 2
 
 
 class BadRequest(Exception):
@@ -143,6 +148,26 @@ def make_handler(out_dir, max_body=MAX_BODY_BYTES):
             if close:
                 self.send_header("Connection", "close")
             self.end_headers()
+            if close:
+                self._drain()
+
+        def _drain(self):
+            """Lingering close: stop sending, then read and drop what the
+            client still sends. Closing a socket with unread data makes the
+            OS send a TCP reset, and the client may then lose the reply it
+            has not read yet (seen as "connection aborted" or "reset")."""
+            try:
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(DRAIN_TIMEOUT_SECONDS)
+                remaining = DRAIN_MAX_BYTES
+                while remaining > 0:
+                    data = self.rfile.read1(min(64 * 1024, remaining))
+                    if not data:
+                        break
+                    remaining -= len(data)
+            except OSError:
+                pass  # timeout or the client went away: close anyway
 
         def log_message(self, format, *args):
             pass  # the one-line summary above is enough

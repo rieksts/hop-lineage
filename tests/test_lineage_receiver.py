@@ -6,6 +6,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 import unittest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src" / "python"))
@@ -125,6 +126,33 @@ class LineageReceiverTest(unittest.TestCase):
         body = json.dumps(event).encode()
         self.assertEqual(len(body), self.MAX_BODY)
         self.assertEqual(self.post("/api/v1/lineage", body), 201)
+
+    def test_error_replies_survive_a_late_body(self):
+        # The server answers 413 and 404 before reading the body. If it then
+        # closed at once, a body arriving afterwards made the OS reset the
+        # connection and the client lost the reply. Reproduce that timing:
+        # headers first, the body only after the server has replied.
+        cases = (
+            (b"/api/v1/lineage", b"x" * (self.MAX_BODY + 1), 413),
+            (b"/other", b"{}", 404),
+        )
+        for path, body, status in cases:
+            with self.subTest(path=path):
+                head = (b"POST " + path + b" HTTP/1.1\r\nHost: x\r\n"
+                        b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n")
+                with socket.create_connection(("127.0.0.1", self.port), timeout=5) as sock:
+                    sock.sendall(head)
+                    time.sleep(0.3)  # the server replies in the meantime
+                    sock.sendall(body)
+                    time.sleep(0.3)  # an RST, if any, arrives in the meantime
+                    sock.shutdown(socket.SHUT_WR)
+                    reply = b""
+                    while True:
+                        data = sock.recv(4096)
+                        if not data:
+                            break
+                        reply += data
+                self.assertTrue(reply.startswith(b"HTTP/1.0 " + str(status).encode()), reply)
 
     def test_unsafe_event_type_gives_safe_file_name(self):
         for event_type in ("../../evil", "a/b", "C:\\x", "a:b*?", "", "x" * 100):
