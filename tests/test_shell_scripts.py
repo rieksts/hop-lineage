@@ -191,6 +191,31 @@ class CreateMarquezDbTest(ShellTestCase):
         first = self.stdin_file.read_text("utf-8").splitlines()[0]
         self.assertEqual(first, "\\set marquez_password 'it''s a \\\\ pw'")
 
+    def test_sql_never_runs_create_user_for_an_existing_role(self):
+        # A failing CREATE USER ... PASSWORD would be logged with the
+        # password, so it must sit in the \else branch of a role check.
+        self.assertEqual(self.run_db("pw").returncode, 0)
+        lines = [line.strip() for line in self.stdin_file.read_text("utf-8").splitlines()
+                 if line.strip() and not line.startswith("--")]
+        check = next(i for i, line in enumerate(lines) if "FROM pg_roles" in line)
+        self.assertTrue(lines[check].endswith("\\gset"), lines[check])
+        self.assertEqual(lines[check + 1], "\\if :marquez_role_exists")
+        self.assertIn("already exists", lines[check + 2])
+        self.assertEqual(lines[check + 3], "\\else")
+        self.assertEqual(lines[check + 4],
+                         "CREATE USER marquez WITH PASSWORD :'marquez_password';")
+        self.assertEqual(lines[check + 5], "\\endif")
+        create_user = [line for line in lines if "CREATE USER" in line]
+        self.assertEqual(len(create_user), 1)
+
+    def test_sql_creates_database_only_when_missing(self):
+        self.assertEqual(self.run_db("pw").returncode, 0)
+        sql = self.stdin_file.read_text("utf-8")
+        self.assertNotRegex(sql, r"(?m)^CREATE DATABASE")
+        self.assertRegex(
+            sql, r"SELECT 'CREATE DATABASE marquez OWNER marquez'\s*\n"
+                 r"WHERE NOT EXISTS \(SELECT 1 FROM pg_database WHERE datname = 'marquez'\) \\gexec")
+
     def test_line_break_in_password_is_rejected(self):
         result = self.run_db("a\nb")
         self.assertEqual(result.returncode, 1)

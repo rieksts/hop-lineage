@@ -47,6 +47,53 @@ jobs:
       - name: Compose file
         run: docker compose -f src/docker/compose.yaml config --quiet
 
+  marquez-db:
+    name: create_marquez_db.sh on PostgreSQL 16
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci-superuser-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        shell: bash   # -eo pipefail, for the "| tee" below
+    env:
+      PGPASSWORD: ci-superuser-password
+      PSQL_CMD: psql -h localhost -U postgres
+      # A quote and a backslash also exercise the escaping in the script.
+      MARQUEZ_DB_PASSWORD: 'ci-Marquez-7f3a''q\b'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: psql client
+        run: command -v psql || { sudo apt-get update && sudo apt-get install -y postgresql-client; }
+      - name: First run creates the role and database
+        run: bash src/sh/create_marquez_db.sh
+      - name: Second run succeeds and keeps the password
+        run: |
+          bash src/sh/create_marquez_db.sh 2>&1 | tee second.log
+          grep -q 'Role "marquez" already exists' second.log
+      - name: The marquez role can log in
+        run: |
+          PGPASSWORD="$MARQUEZ_DB_PASSWORD" psql -h localhost -U marquez -d marquez \
+            -tAc "SELECT current_user" | grep -qx marquez
+      - name: The password is not in the server log
+        run: |
+          docker logs ${{ job.services.postgres.id }} > postgres.log 2>&1
+          # The log must be the real one (startup line present)...
+          grep -q "database system is ready to accept connections" postgres.log
+          # ...and must not contain the password. psql escapes the value
+          # (doubled quote, E'' for the backslash), so search for its plain
+          # prefix, which appears whatever the escaping.
+          if grep -F -- "ci-Marquez-7f3a" postgres.log; then
+            echo "The marquez password appears in the PostgreSQL log" >&2
+            exit 1
+          fi
+
   powershell:
     name: Pester / ${{ matrix.shell }}
     runs-on: windows-latest

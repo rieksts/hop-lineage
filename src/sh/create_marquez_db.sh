@@ -15,6 +15,11 @@
 # this folder (home folders are often mode 0700). The password travels on
 # stdin too, as a psql \set line, so it never appears on a command line, in
 # ps output or in the sudo log.
+#
+# Safe to run again: the SQL creates the role and database only when they
+# are missing, so no statement carrying the password can fail and end up in
+# the PostgreSQL log. An existing "marquez" role keeps its password (the
+# script says so). Needs psql 10 or later.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
