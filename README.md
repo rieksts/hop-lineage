@@ -87,17 +87,21 @@ the original file as `hop-config.json.bak`.
 
 ## Compatibility
 
+Status as of 1.0.2. "Verified" means run against the real component, not
+stubs; CI and the integration workflow are in `.github/workflows/`.
+
 | Component | Version | Status |
 |---|---|---|
-| Apache Hop | 2.20.0 | **Verified** on Windows: install, plugin, configure, both pipelines (with the scripts before the 1.0.0 hardening; re-run pending) |
+| Apache Hop | 2.20.0 | **Verified** on Ubuntu by the integration workflow with the 1.0.2 scripts: install, plugin, configure, both pipelines. **Verified** on Windows with the scripts before the 1.0.0 hardening; re-run with the current scripts pending |
 | Apache Hop | next (development manual) | Not tested; see [the guide](docs/lineage-uat-guide.md#next-hop-version-development-manual-untested) |
-| Marquez (Docker) | 0.51.1 with PostgreSQL 14 | **Verified** on Windows (Docker Desktop) |
-| Marquez (Docker) | 0.51.1 with PostgreSQL 16 | **Verified** on Ubuntu by the integration workflow (both pipelines, datasets checked) |
-| Marquez (no Docker) | 0.51.1 | Not verified |
-| Bash scripts | Debian, Raspberry Pi OS, macOS | **Verified** against a real Hop 2.20.0 download on Ubuntu (integration workflow); unit-tested with stubs on Linux, macOS and Windows (CI); not yet run on a Raspberry Pi or a Mac with real Hop |
-| PowerShell scripts | Windows PowerShell 5.1, PowerShell 7 | Pester-tested with stubs (5.1 locally, 5.1 and 7 in CI); end-to-end run as for Hop above |
-| Minimal receiver | Python 3.12+ | Unit-tested on Linux, macOS, Windows (CI) |
-| Java | 21+ for Hop, 17 for Marquez without Docker | |
+| Marquez (Docker) | 0.51.1 with PostgreSQL 16 | **Verified** on Ubuntu by the integration workflow: both pipelines, job with separate input and output datasets |
+| Marquez (Docker) | 0.51.1 with PostgreSQL 14 | **Verified** on Windows (Docker Desktop) before 1.0.0; the PostgreSQL 14 to 16 dump and restore is not verified |
+| Marquez (no Docker) | 0.51.1 | Not verified (`start_marquez_api.sh` has never been run) |
+| Marquez database script | PostgreSQL 16 | **Verified** in CI: `create_marquez_db.sh` run twice against a real server, role logs in, password not in the server log |
+| Bash scripts | Debian, Raspberry Pi OS, macOS | **Verified** on Ubuntu with a real Hop download (install, plugin, configure, run). Unit-tested with stubs on Ubuntu, macOS and Windows (Git Bash) in CI. Not yet run with real Hop on a Raspberry Pi or a Mac |
+| PowerShell scripts | Windows PowerShell 5.1, PowerShell 7 | Pester-tested with stubs in 5.1 and 7 (CI). End-to-end run with Hop only before the 1.0.0 hardening |
+| Python helpers (receiver, `hop-config.json` helper) | 3.12+ | Unit-tested with 3.12 and 3.14 on Ubuntu, macOS and Windows (CI). On older Pythons they stop with a clear message (checked with real 3.8 and 3.10) |
+| Java | 21+ for Hop, 17 for Marquez without Docker | Hop **verified** with Temurin 21 on Ubuntu (integration workflow) |
 
 ## Security
 
