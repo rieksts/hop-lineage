@@ -7,6 +7,34 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-19
+
+### Security
+- `create_marquez_db.sh` can be run again safely: the SQL creates the
+  `marquez` role and database only when they are missing. Before, a second
+  run's failing `CREATE USER ... PASSWORD` was written to the PostgreSQL log
+  with the password. An existing role keeps its password. Needs psql 10+.
+
+### Fixed
+- The Python helpers check for Python 3.12 at startup and exit 2 with
+  "Python 3.12 or later is required (found X.Y)"; they used to run on older
+  versions without warning.
+- `configure_lineage.sh` run with sudo keeps the owner and group of
+  `hop-config.json` and its new `.bak` instead of leaving them owned by root.
+- `hop_run_pipeline.sh` stops with "hop-run.sh not found in <HOP_HOME>" when
+  HOP_HOME is wrong, like the PowerShell script.
+- The minimal receiver reads and drops an unread request body before closing
+  after a 404, 413 or 400 reply, so clients get the reply instead of a
+  connection reset.
+- The integration workflow runs its steps with `pipefail`, so a failing
+  `hop-run` fails the job; `| tee` used to hide its exit code.
+
+### Added
+- CI job that runs `create_marquez_db.sh` twice against PostgreSQL 16 and
+  checks the role can log in and the password is not in the server log.
+- The guide shows how to get Python 3.12 on Debian 12 / Raspberry Pi OS
+  Bookworm with uv.
+
 ## [1.0.1] - 2026-12-19
 
 ### Changed
@@ -70,6 +98,7 @@ after a review.
   and Dependabot for Actions and Docker images.
 - CONTRIBUTING, SECURITY, issue and pull request templates.
 
-[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/rieksts/hop-lineage/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/rieksts/hop-lineage/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/rieksts/hop-lineage/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/rieksts/hop-lineage/releases/tag/v1.0.0
