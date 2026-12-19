@@ -12,13 +12,23 @@ ones are appended. The first run keeps the original file as
 written to a temporary file and then moved into place, so an interrupted run
 cannot leave a half-written hop-config.json. Run as root (for example with
 sudo), it gives both files the original file's owner and group.
+Needs Python 3.12+.
 """
 
-import json
-import os
-import shutil
 import sys
-import tempfile
+
+# Before any other import: on an old Python the next imports could fail
+# (ThreadingHTTPServer is 3.7+). This whole file must parse on Python 3.6
+# (tests/test_python_version.py checks it), so the message below is shown
+# instead of a SyntaxError.
+if sys.version_info < (3, 12):
+    sys.stderr.write("Python 3.12 or later is required (found %d.%d)\n" % tuple(sys.version_info[:2]))
+    sys.exit(2)
+
+import json  # noqa: E402
+import os  # noqa: E402
+import shutil  # noqa: E402
+import tempfile  # noqa: E402
 
 NEW_DESCRIPTION = "Set by hop-lineage configure_lineage"
 

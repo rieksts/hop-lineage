@@ -8,18 +8,28 @@ has no UI; use it to check that Hop emits events, not as a Marquez substitute.
 
 It listens on 127.0.0.1 unless --host or LINEAGE_BIND_HOST says otherwise
 (0.0.0.0 for every interface, when Hop runs on another machine). There is no
-authentication: open it only on a trusted network.
+authentication: open it only on a trusted network. Needs Python 3.12+.
 """
 
-import argparse
-import datetime
-import json
-import os
-import pathlib
-import re
-import socket
-import uuid
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import sys
+
+# Before any other import: on an old Python the next imports could fail
+# (ThreadingHTTPServer is 3.7+). This whole file must parse on Python 3.6
+# (tests/test_python_version.py checks it), so the message below is shown
+# instead of a SyntaxError.
+if sys.version_info < (3, 12):
+    sys.stderr.write("Python 3.12 or later is required (found %d.%d)\n" % tuple(sys.version_info[:2]))
+    sys.exit(2)
+
+import argparse  # noqa: E402
+import datetime  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import pathlib  # noqa: E402
+import re  # noqa: E402
+import socket  # noqa: E402
+import uuid  # noqa: E402
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer  # noqa: E402
 
 LINEAGE_PATH = "/api/v1/lineage"
 MAX_BODY_BYTES = 1024 * 1024  # a Hop event is a few KiB

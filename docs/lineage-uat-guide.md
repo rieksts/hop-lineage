@@ -56,9 +56,20 @@ What has actually been run is listed in the README's compatibility table.
   `powershell -ExecutionPolicy Bypass -File .\src\ps1\<script>.ps1`.
 - **Debian / Pi / macOS:** run scripts with `bash`. `configure_lineage.sh`
   needs `python3`.
-- **Python 3.12 or later** for the receiver and the `hop-config.json` helper.
+- **Python 3.12 or later** for the receiver and the `hop-config.json` helper;
+  on an older Python they stop with "Python 3.12 or later is required".
   Debian 12 and Raspberry Pi OS Bookworm ship 3.11: use Debian 13 or Raspberry
-  Pi OS Trixie (3.13), or install a newer Python (for example with `uv`).
+  Pi OS Trixie (3.13), or get 3.12 with [uv](https://docs.astral.sh/uv/)
+  without touching the system Python:
+
+  ```bash
+  curl -LsSf https://astral.sh/uv/install.sh | sh          # installs uv in ~/.local/bin
+  ~/.local/bin/uv python install 3.12
+  # Put uv's python3 first on PATH for this shell; the scripts call python3.
+  export PATH="$(dirname "$(~/.local/bin/uv python find 3.12)"):$PATH"
+  python3 --version                                         # Python 3.12.x
+  bash src/sh/configure_lineage.sh http://<collector-host>:5000/api/v1/lineage
+  ```
 
 ## Installing Hop
 
