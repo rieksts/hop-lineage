@@ -147,6 +147,14 @@ class HopRunPipelineTest(ShellTestCase):
         self.assertIn("found", result.stdout.splitlines())
         self.assertRegex(result.stdout, r"file=/.*/samples/p\.hpl")
 
+    def test_missing_hop_run_is_a_clear_error(self):
+        empty = self.tmp / "not-hop"
+        empty.mkdir()
+        result = self.run_script("hop_run_pipeline.sh", "samples/p.hpl",
+                                 env={"HOP_HOME": empty.as_posix()}, cwd=self.work)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("hop-run.sh not found in", result.stderr)
+
     def test_unresolved_value_is_passed_unchanged(self):
         # A path that does not exist from here (for example one with a Hop
         # ${VARIABLE}) is left for hop-run to resolve.

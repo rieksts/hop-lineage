@@ -20,6 +20,10 @@ pipeline="$1"
 project="${2:-samples}"
 run_config="${3:-local}"
 : "${HOP_HOME:?Set HOP_HOME to the Hop installation folder}"
+if [ ! -f "$HOP_HOME/hop-run.sh" ]; then
+  echo "hop-run.sh not found in $HOP_HOME" >&2
+  exit 1
+fi
 export HOP_OPTIONS="${HOP_OPTIONS:--Xmx1024m}"
 
 case "$pipeline" in
